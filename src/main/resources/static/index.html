@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11121b">
+  <title>Orbit | Kanban</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">◈</span><span>orbit<span class="brand-dot">.</span></span></div>
+      <div class="workspace-label">ESPAÇO DE TRABALHO</div>
+      <div class="nav-item active"><span class="nav-icon">▦</span> Visão geral</div>
+      <div class="sidebar-section">
+        <div class="section-heading"><span>PROJETOS</span><button id="newProjectSide" class="icon-button" title="Novo projeto" aria-label="Novo projeto">＋</button></div>
+        <div id="projectList" class="project-list"></div>
+      </div>
+      <div class="sidebar-bottom"><div class="help-icon">✦</div><div><strong>Seu espaço de ideias</strong><span>Organize. Avance. Conclua.</span></div></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbProject">Projetos</strong></div><div class="top-actions"><span class="live-indicator"></span> Salvo automaticamente</div></header>
+      <div class="content-wrap">
+        <section class="page-heading"><div><p class="eyebrow">SEU QUADRO DE TRABALHO</p><h1 id="projectTitle">Projetos</h1><p id="projectDescription" class="subtitle">Planeje, acompanhe e entregue em um só lugar.</p></div><button id="newTaskButton" class="primary-button">＋ Nova tarefa</button></section>
+
+        <section class="stats-grid" aria-label="Indicadores do projeto">
+          <div class="stat-card"><div class="stat-top"><span>Total de tarefas</span><span class="stat-icon purple">▦</span></div><div class="stat-number" id="statTotal">0</div><div class="stat-foot">em todas as etapas</div></div>
+          <div class="stat-card"><div class="stat-top"><span>Em andamento</span><span class="stat-icon orange">◷</span></div><div class="stat-number" id="statProgress">0</div><div class="stat-foot">em execução agora</div></div>
+          <div class="stat-card"><div class="stat-top"><span>Concluídas</span><span class="stat-icon green">✓</span></div><div class="stat-number" id="statDone">0</div><div class="stat-foot">tarefas finalizadas</div></div>
+          <div class="stat-card progress-card"><div class="stat-top"><span>Progresso geral</span><span class="stat-icon blue">↗</span></div><div class="stat-number"><span id="statPercent">0</span><small>%</small></div><div class="progress-track"><div id="progressFill" class="progress-fill"></div></div></div>
+        </section>
+
+        <section class="board-section"><div class="board-toolbar"><div><h2>Quadro Kanban</h2><p>Arraste cartões para mudar de etapa.</p></div><div class="filters"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar tarefas" aria-label="Buscar tarefas"></label><select id="priorityFilter" aria-label="Filtrar prioridade"><option value="ALL">Todas prioridades</option><option value="HIGH">Alta prioridade</option><option value="MEDIUM">Média prioridade</option><option value="LOW">Baixa prioridade</option></select></div></div>
+          <div class="board" id="board">
+            <div class="column" data-status="TODO"><div class="column-heading"><div><span class="status-dot todo"></span><h3>A fazer</h3><span class="count" id="countTodo">0</span></div><button class="column-add" data-add-status="TODO" title="Adicionar tarefa">＋</button></div><div class="task-list" id="tasksTodo"></div></div>
+            <div class="column" data-status="IN_PROGRESS"><div class="column-heading"><div><span class="status-dot progress"></span><h3>Em andamento</h3><span class="count" id="countProgress">0</span></div><button class="column-add" data-add-status="IN_PROGRESS" title="Adicionar tarefa">＋</button></div><div class="task-list" id="tasksProgress"></div></div>
+            <div class="column" data-status="DONE"><div class="column-heading"><div><span class="status-dot done"></span><h3>Concluído</h3><span class="count" id="countDone">0</span></div><button class="column-add" data-add-status="DONE" title="Adicionar tarefa">＋</button></div><div class="task-list" id="tasksDone"></div></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="projectDialog" class="dialog"><form id="projectForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">ORGANIZAÇÃO</p><h2>Novo projeto</h2></div><button type="button" class="close-button" data-close="projectDialog">×</button></div><label>Nome do projeto<input name="name" required maxlength="80" placeholder="Ex.: Site da empresa"></label><label>Descrição<textarea name="description" maxlength="500" rows="3" placeholder="Qual é o objetivo deste projeto?"></textarea></label><label>Cor do projeto<input name="color" type="color" value="#7558d9"></label><div class="dialog-actions"><button type="button" class="secondary-button" data-close="projectDialog">Cancelar</button><button type="submit" class="primary-button">Criar projeto</button></div></form></dialog>
+
+  <dialog id="taskDialog" class="dialog"><form id="taskForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">SEU PRÓXIMO PASSO</p><h2 id="taskDialogTitle">Nova tarefa</h2></div><button type="button" class="close-button" data-close="taskDialog">×</button></div><input type="hidden" name="id"><label>Título<input name="title" required maxlength="120" placeholder="O que precisa ser feito?"></label><label>Descrição<textarea name="description" maxlength="1000" rows="3" placeholder="Adicione alguns detalhes (opcional)"></textarea></label><div class="form-row"><label>Etapa<select name="status"><option value="TODO">A fazer</option><option value="IN_PROGRESS">Em andamento</option><option value="DONE">Concluído</option></select></label><label>Prioridade<select name="priority"><option value="MEDIUM">Média</option><option value="LOW">Baixa</option><option value="HIGH">Alta</option></select></label></div><label>Prazo<input name="dueDate" type="date"></label><div class="dialog-actions"><button type="button" id="deleteTaskButton" class="danger-button" hidden>Excluir</button><span class="action-spacer"></span><button type="button" class="secondary-button" data-close="taskDialog">Cancelar</button><button type="submit" class="primary-button">Salvar tarefa</button></div></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
