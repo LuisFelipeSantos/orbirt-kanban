@@ -36,11 +36,19 @@ public final class ApiModels {
 
     public record TaskView(Long id, Long projectId, String title, String description,
                            Task.Status status, Task.Priority priority, LocalDate dueDate,
-                           Instant createdAt, Instant updatedAt) {
-        static TaskView of(Task task) {
+                           Instant createdAt, Instant updatedAt, long checklistTotal, long checklistDone) {
+        static TaskView of(Task task, long checklistTotal, long checklistDone) {
             return new TaskView(task.getId(), task.getProject().getId(), task.getTitle(),
                 task.getDescription(), task.getStatus(), task.getPriority(), task.getDueDate(),
-                task.getCreatedAt(), task.getUpdatedAt());
+                task.getCreatedAt(), task.getUpdatedAt(), checklistTotal, checklistDone);
+        }
+    }
+
+    public record ChecklistInput(@NotBlank @Size(max = 200) String text) {}
+    public record ChecklistUpdate(@NotNull Boolean completed) {}
+    public record ChecklistView(Long id, Long taskId, String text, boolean completed) {
+        static ChecklistView of(ChecklistItem item) {
+            return new ChecklistView(item.getId(), item.getTask().getId(), item.getText(), item.isCompleted());
         }
     }
 }

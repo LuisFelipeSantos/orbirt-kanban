@@ -1,4 +1,4 @@
-const state = { projects: [], projectId: null, tasks: [], search: '', priority: 'ALL' };
+const state = { projects: [], projectId: null, tasks: [], checklist: [], search: '', priority: 'ALL' };
 const $ = (selector) => document.querySelector(selector);
 const labels = { HIGH: 'Alta prioridade', MEDIUM: 'Média prioridade', LOW: 'Baixa prioridade' };
 const columns = { TODO: '#tasksTodo', IN_PROGRESS: '#tasksProgress', DONE: '#tasksDone' };
@@ -57,6 +57,7 @@ function renderProjects() {
   $('#breadcrumbProject').textContent = active?.name || 'Projetos';
   $('#projectDescription').textContent = active?.description || 'Planeje, acompanhe e entregue em um só lugar.';
   $('#newTaskButton').disabled = !active;
+  $('#projectSettingsButton').disabled = !active;
   history.replaceState(null, '', active ? `?project=${active.id}` : location.pathname);
 }
 
@@ -94,12 +95,20 @@ function renderCard(task) {
   return `<article class="task-card" draggable="true" data-task-id="${task.id}" tabindex="0" role="button" aria-label="Editar ${safe(task.title)}">
     <div class="card-top"><span class="priority ${task.priority}">${labels[task.priority]}</span><button class="card-menu" data-edit-id="${task.id}" title="Editar tarefa" aria-label="Editar tarefa">···</button></div>
     <h4>${safe(task.title)}</h4><p>${safe(task.description || 'Sem descrição')}</p>
-    <div class="card-bottom"><span class="due ${overdue ? 'overdue' : ''}">◷ ${dateLabel(task.dueDate)}</span><span class="card-id">#${task.id}</span></div>
+    <div class="card-bottom"><span class="due ${overdue ? 'overdue' : ''}">◷ ${dateLabel(task.dueDate)}</span>${task.checklistTotal ? `<span class="card-checklist">☑ ${task.checklistDone}/${task.checklistTotal}</span>` : ''}<span class="card-id">#${task.id}</span></div>
   </article>`;
 }
 
-function openProjectDialog() {
-  $('#projectForm').reset();
+function openProjectDialog(project = null) {
+  const form = $('#projectForm');
+  form.reset();
+  form.elements.id.value = project?.id ?? '';
+  form.elements.name.value = project?.name ?? '';
+  form.elements.description.value = project?.description ?? '';
+  form.elements.color.value = project?.color ?? '#7558d9';
+  $('#projectDialogTitle').textContent = project ? 'Editar projeto' : 'Novo projeto';
+  $('#saveProjectButton').textContent = project ? 'Salvar projeto' : 'Criar projeto';
+  $('#deleteProjectButton').hidden = !project;
   $('#projectDialog').showModal();
   $('#projectForm [name=name]').focus();
 }
@@ -115,19 +124,85 @@ function openTaskDialog(task = null, status = 'TODO') {
   form.elements.dueDate.value = task?.dueDate ?? '';
   $('#taskDialogTitle').textContent = task ? 'Editar tarefa' : 'Nova tarefa';
   $('#deleteTaskButton').hidden = !task;
+  $('#checklistPanel').hidden = !task;
+  state.checklist = [];
+  renderChecklist();
   $('#taskDialog').showModal();
   form.elements.title.focus();
+  if (task) loadChecklist(task.id).catch(error => toast(error.message, true));
+}
+
+async function loadChecklist(taskId) {
+  const items = await api(`/tasks/${taskId}/checklist`);
+  if (Number($('#taskForm').elements.id.value) !== taskId || !$('#taskDialog').open) return;
+  state.checklist = items;
+  renderChecklist();
+}
+
+function renderChecklist() {
+  const done = state.checklist.filter(item => item.completed).length;
+  $('#checklistProgress').textContent = `${done}/${state.checklist.length}`;
+  $('#checklistItems').innerHTML = state.checklist.length
+    ? state.checklist.map(item => `<div class="checklist-item"><input type="checkbox" data-check-id="${item.id}" ${item.completed ? 'checked' : ''} aria-label="Concluir ${safe(item.text)}"><span class="${item.completed ? 'checked' : ''}">${safe(item.text)}</span><button type="button" data-remove-check-id="${item.id}" aria-label="Excluir item">×</button></div>`).join('')
+    : '<p class="checklist-empty">Nenhum item ainda.</p>';
+}
+
+async function addChecklistItem() {
+  const input = $('#checklistText');
+  const text = input.value.trim();
+  const taskId = Number($('#taskForm').elements.id.value);
+  if (!taskId || !text) return;
+  try {
+    await api(`/tasks/${taskId}/checklist`, { method: 'POST', body: JSON.stringify({ text }) });
+    input.value = '';
+    await loadChecklist(taskId);
+    await loadTasks();
+    input.focus();
+  } catch (error) { toast(error.message, true); }
+}
+
+async function updateChecklistItem(id, completed) {
+  try {
+    await api(`/checklist/${id}`, { method: 'PATCH', body: JSON.stringify({ completed }) });
+    await loadChecklist(Number($('#taskForm').elements.id.value));
+    await loadTasks();
+  } catch (error) { toast(error.message, true); }
+}
+
+async function removeChecklistItem(id) {
+  try {
+    await api(`/checklist/${id}`, { method: 'DELETE' });
+    await loadChecklist(Number($('#taskForm').elements.id.value));
+    await loadTasks();
+  } catch (error) { toast(error.message, true); }
 }
 
 async function saveProject(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const payload = Object.fromEntries(new FormData(form));
+  const id = payload.id;
+  delete payload.id;
   try {
-    const project = await api('/projects', { method: 'POST', body: JSON.stringify(payload) });
+    const project = await api(id ? `/projects/${id}` : '/projects', {
+      method: id ? 'PUT' : 'POST', body: JSON.stringify(payload)
+    });
     $('#projectDialog').close();
     await loadProjects(project.id);
-    toast('Projeto criado');
+    toast(id ? 'Projeto atualizado' : 'Projeto criado');
+  } catch (error) { toast(error.message, true); }
+}
+
+async function deleteProject() {
+  const id = Number($('#projectForm').elements.id.value);
+  const project = state.projects.find(item => item.id === id);
+  if (!project || !confirm(`Excluir "${project.name}" e todas as tarefas?`)) return;
+  try {
+    await api(`/projects/${id}`, { method: 'DELETE' });
+    $('#projectDialog').close();
+    state.projectId = null;
+    await loadProjects();
+    toast('Projeto excluído');
   } catch (error) { toast(error.message, true); }
 }
 
@@ -169,11 +244,25 @@ async function moveTask(id, status) {
   } catch (error) { toast(error.message, true); }
 }
 
-$('#newProjectSide').addEventListener('click', openProjectDialog);
+$('#newProjectSide').addEventListener('click', () => openProjectDialog());
+$('#projectSettingsButton').addEventListener('click', () => openProjectDialog(state.projects.find(project => project.id === state.projectId)));
 $('#newTaskButton').addEventListener('click', () => openTaskDialog());
 $('#projectForm').addEventListener('submit', saveProject);
+$('#deleteProjectButton').addEventListener('click', deleteProject);
 $('#taskForm').addEventListener('submit', saveTask);
 $('#deleteTaskButton').addEventListener('click', deleteTask);
+$('#addChecklistButton').addEventListener('click', addChecklistItem);
+$('#checklistText').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); addChecklistItem(); }
+});
+$('#checklistItems').addEventListener('change', event => {
+  const input = event.target.closest('[data-check-id]');
+  if (input) updateChecklistItem(Number(input.dataset.checkId), input.checked);
+});
+$('#checklistItems').addEventListener('click', event => {
+  const button = event.target.closest('[data-remove-check-id]');
+  if (button) removeChecklistItem(Number(button.dataset.removeCheckId));
+});
 $('#searchInput').addEventListener('input', event => { state.search = event.target.value.toLocaleLowerCase('pt-BR'); renderBoard(); });
 $('#priorityFilter').addEventListener('change', event => { state.priority = event.target.value; renderBoard(); });
 

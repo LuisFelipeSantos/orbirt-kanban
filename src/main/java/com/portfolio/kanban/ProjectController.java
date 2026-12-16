@@ -20,10 +20,12 @@ import static com.portfolio.kanban.ApiModels.*;
 public class ProjectController {
     private final ProjectRepository projects;
     private final TaskRepository tasks;
+    private final ChecklistRepository checklist;
 
-    public ProjectController(ProjectRepository projects, TaskRepository tasks) {
+    public ProjectController(ProjectRepository projects, TaskRepository tasks, ChecklistRepository checklist) {
         this.projects = projects;
         this.tasks = tasks;
+        this.checklist = checklist;
     }
 
     @GetMapping
@@ -53,6 +55,7 @@ public class ProjectController {
     @Transactional
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         Project project = find(id);
+        checklist.deleteByTaskProjectId(id);
         tasks.deleteByProjectId(id);
         projects.delete(project);
         return ResponseEntity.noContent().build();

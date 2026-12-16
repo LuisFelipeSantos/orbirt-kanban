@@ -5,7 +5,9 @@ Um gerenciador visual de projetos e tarefas criado com **Java 17**, **Spring Boo
 ## Funcionalidades
 
 - Projetos com nome, descrição, cor e indicadores de progresso
+- Edição e exclusão de projetos pela interface
 - Tarefas com descrição, prioridade e prazo
+- Checklist por tarefa, com progresso visível nos cartões
 - Arrastar cartões entre colunas ou alterar a etapa pelo formulário
 - Busca e filtro por prioridade
 - Validação de dados e respostas de erro da API
@@ -44,6 +46,10 @@ No computador onde este projeto foi criado, `iniciar-kanban.cmd` usa os caminhos
 | PUT | `/api/tasks/{id}` | Atualiza tarefa |
 | PATCH | `/api/tasks/{id}/status` | Move tarefa |
 | DELETE | `/api/tasks/{id}` | Exclui tarefa |
+| GET | `/api/tasks/{id}/checklist` | Lista itens do checklist |
+| POST | `/api/tasks/{id}/checklist` | Adiciona item |
+| PATCH | `/api/checklist/{id}` | Marca ou desmarca item |
+| DELETE | `/api/checklist/{id}` | Exclui item |
 
 Exemplo de tarefa:
 
