@@ -70,5 +70,5 @@ public class ProjectController {
             tasks.countByProjectIdAndStatus(project.getId(), Task.Status.DONE));
     }
 
-    private String color(String value) { return value == null ? "#7558D9" : value; }
+    private String color(String value) { return value == null ? "#2786E7" : value; }
 }

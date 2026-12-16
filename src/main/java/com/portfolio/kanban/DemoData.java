@@ -18,7 +18,7 @@ public class DemoData implements CommandLineRunner {
     public void run(String... args) {
         if (projects.count() > 0) return;
         Project project = projects.save(new Project("Lançamento do portfólio",
-            "Um quadro de exemplo para explorar o Kanban.", "#7558D9"));
+            "Um quadro de exemplo para explorar o Kanban.", "#2786E7"));
         tasks.save(new Task(project, "Planejar as próximas entregas", "Definir escopo e prioridades.",
             Task.Status.TODO, Task.Priority.HIGH, LocalDate.now().plusDays(7)));
         tasks.save(new Task(project, "Criar o painel Kanban", "Montar colunas e cartões interativos.",
